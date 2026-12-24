@@ -144,8 +144,18 @@ for i in range(len(wyniki)):
         slownik_etykiet[wyniki[i][0]] = None
         pytanie_precyzujace[wyniki[i][0]] = wyniki[i][1]
 
-for klucz, wartosc in pytanie_precyzujace.keys():
-    print(klucz, wartosc)
+pytanie_precyzujace = {
+    klucz.replace('.', '_'): wartosc
+    for klucz, wartosc in pytanie_precyzujace.items()
+}
+
+print(len(etykiety))
+etykiety.update({
+    klucz.lower(): wartosc
+    for klucz, wartosc in pytanie_precyzujace.items()
+    if klucz.lower() in df.columns
+})
+print(len(etykiety))
 
 
 print(df['w3'])

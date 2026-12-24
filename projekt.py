@@ -2,6 +2,7 @@ import pandas as pd
 import sqlite3
 from pathlib import Path
 import re
+import pprint
 import pdfplumber
 import pyreadstat
 import seaborn as sns
@@ -96,10 +97,6 @@ wzorzec = r"\[(.*?)\]\s*(.+)"
 wyniki = re.findall(wzorzec, caly_tekst)
 print('-=======================-')
 
-for w_nawiasie, opis in wyniki:
-    print(f"'{w_nawiasie}' | '{opis}'")
-
-
 rows = []
 with pdfplumber.open("BKL 2025 synth – Kwestionariusz czysty.pdf") as pdf:
     for page in pdf.pages[29:32]:
@@ -150,6 +147,7 @@ pytanie_precyzujace = {
 }
 
 print(len(etykiety))
+
 etykiety.update({
     klucz.lower(): wartosc
     for klucz, wartosc in pytanie_precyzujace.items()
@@ -157,5 +155,18 @@ etykiety.update({
 })
 print(len(etykiety))
 
+zmienne_brudne = []
 
-print(df['w3'])
+for klucz, wartosc in slownik_etykiet.items():
+    if klucz.lower() in df.columns:
+        etykiety[klucz.lower()] = wartosc
+    for i in df.columns:
+        if '_' in i:
+            numer = i.split('_')[1]
+            pelna_zmienna = klucz.lower() + '_' + numer
+            if pelna_zmienna in df.columns and pelna_zmienna not in etykiety:
+                etykiety[pelna_zmienna] = wartosc
+
+print(len(etykiety))
+pprint.pprint(etykiety)
+print(len(df.columns))

@@ -127,7 +127,6 @@ for zmienna in zmienne:
 for i in range(len(zmienne_czyste)):
     zmienne_czyste[i] = zmienne_czyste[i].upper()
 
-df_etykiety = pd.DataFrame(columns = zmienne_czyste)
 print(len(zmienne_czyste))
 print(len(wyniki))
 
@@ -168,5 +167,15 @@ for klucz, wartosc in slownik_etykiet.items():
                 etykiety[pelna_zmienna] = wartosc
 
 print(len(etykiety))
-pprint.pprint(etykiety)
+# pprint.pprint(etykiety)
 print(len(df.columns))
+print(len(etykiety))
+print(len(zmienne_czyste))
+
+print(df_tech.to_string())
+
+etykiety.update({
+    klucz.lower(): wartosc
+    for klucz, wartosc in etykiety.items()
+})
+

@@ -19,8 +19,6 @@ df = pd.merge(df_odpowiedzi, df_metadane, on="id_resp", how = "left")
 df = pd.merge(df, df_ankieterzy, on="id_ankietera", how = "left")
 
 df["wiek"] = 2025 - df["m2"]
-
-
 wiek_k4 = [17, 29, 44, 59, 120]
 wiek_k4_labels = ['18-29', '30-44', '45-59', '60 i więcej']
 wiek_k6 = [17, 24, 34, 44, 54, 64, 120]
@@ -60,8 +58,23 @@ etykiety = {
     'Z_o1': "Oczekiwane zarobki minimalne (o1) - standaryzacja Z",
     'Z_o2': "Oczekiwane zarobki w miarę zadowalające (o2) - standaryzacja Z",
     'Z_o3': "Oczekiwane zarobki bardzo zadowalające (o3) - standaryzacja Z",
-    'Z_czas_trwania_s': "Czas trwania wywiadu w sekundach (czas_trwania_s) - standaryzacja Z"
+    'Z_czas_trwania_s': "Czas trwania wywiadu w sekundach (czas_trwania_s) - standaryzacja Z",
+    'pz2_1': "(a) Czy obecnie nadal wykonuje Pan(i) tę pracę? / (b) Które z tych prac nadal Pan(i) wykonuje?",
+    'pz2_2': "(a) Czy obecnie nadal wykonuje Pan(i) tę pracę? / (b) Które z tych prac nadal Pan(i) wykonuje?",
+    'pz2_3': "(a) Czy obecnie nadal wykonuje Pan(i) tę pracę? / (b) Które z tych prac nadal Pan(i) wykonuje?",
+    'pz2_4': "(a) Czy obecnie nadal wykonuje Pan(i) tę pracę? / (b) Które z tych prac nadal Pan(i) wykonuje?",
+    'pz2_5': "(a) Czy obecnie nadal wykonuje Pan(i) tę pracę? / (b) Które z tych prac nadal Pan(i) wykonuje?",
+    'kat': "Do której kategorii należy respondent wg jego pracy",
+    'praca_gl': "Kody pracy głównej",
+    "g21_isco": "Wykonywana praca: kod isco",
+    "ank_plec": "Płeć ankietera (tekst K / M)",
+    "ank_rok_ur": "Rok urodzenia ankietera",
+    "ank_wykszt": "Wykształcenie ankietera",
+    "ank_staz": "Staż pracy ankietera (lata)",
+    "ank_typ": "Typ ankietera (tekst: CAPI / CATI",
+    "ank_woj": "Województwo pracy ankietera (TERYT) (kod TERYT; puste dla ankieterów CATI (studio))"
 }
+
 print(len(etykiety))
 poziomy_pomiaru = {
     'wiek': 'scale',
@@ -99,7 +112,7 @@ print('-=======================-')
 
 rows = []
 with pdfplumber.open("BKL 2025 synth – Kwestionariusz czysty.pdf") as pdf:
-    for page in pdf.pages[29:32]:
+    for page in pdf.pages[29:33]:
         table = page.extract_tables()[0]
         for row in table[1:]:
             vals = []
@@ -108,7 +121,9 @@ with pdfplumber.open("BKL 2025 synth – Kwestionariusz czysty.pdf") as pdf:
                     text = " ".join(cell.split())
                     if text and (not vals or vals[-1] != text):
                         vals.append(text)
-            rows.append(vals)
+            if vals:
+                vals = (vals + [None] * 4)[:4]
+                rows.append(vals)
 df_tech = pd.DataFrame(rows, columns=["zmienna", "typ", "Opis", "Kody"])
 
 zmienne = df.columns.tolist()
@@ -127,9 +142,6 @@ for zmienna in zmienne:
 for i in range(len(zmienne_czyste)):
     zmienne_czyste[i] = zmienne_czyste[i].upper()
 
-print(len(zmienne_czyste))
-print(len(wyniki))
-
 slownik_etykiet = {}
 pytanie_precyzujace = {}
 
@@ -145,37 +157,38 @@ pytanie_precyzujace = {
     for klucz, wartosc in pytanie_precyzujace.items()
 }
 
-print(len(etykiety))
 
 etykiety.update({
     klucz.lower(): wartosc
     for klucz, wartosc in pytanie_precyzujace.items()
     if klucz.lower() in df.columns
 })
-print(len(etykiety))
-
-zmienne_brudne = []
 
 for klucz, wartosc in slownik_etykiet.items():
     if klucz.lower() in df.columns:
         etykiety[klucz.lower()] = wartosc
     for i in df.columns:
         if '_' in i:
-            numer = i.split('_')[1]
-            pelna_zmienna = klucz.lower() + '_' + numer
+            zmienna_posplitowana = i.split('_')
+            numer = zmienna_posplitowana[1]
+            if len(zmienna_posplitowana) == 3:
+                suffix = zmienna_posplitowana[2]
+                pelna_zmienna = klucz.lower() + '_' + numer + '_' + suffix
+            else:
+                pelna_zmienna = klucz.lower() + '_' + numer
             if pelna_zmienna in df.columns and pelna_zmienna not in etykiety:
                 etykiety[pelna_zmienna] = wartosc
 
+etykiety.update(df_tech.set_index('zmienna')["Opis"].to_dict())
+
+zmienne_etykiety = list(etykiety)
+zmienne_df = df.columns.tolist()
+#sprawdzam jakie zmienne się nie dodały, żeby dodać je ręcznie w razie małej ilości
+for zmienna in zmienne_etykiety:
+    if zmienna not in zmienne_df:
+        print(zmienna)
+
+del etykiety['świętokrzyskie; 28 – warmińsko- mazurskie; 30 – wielkopolskie; 32 – zachodniopomorskie']
 print(len(etykiety))
-# pprint.pprint(etykiety)
 print(len(df.columns))
-print(len(etykiety))
-print(len(zmienne_czyste))
-
-print(df_tech.to_string())
-
-etykiety.update({
-    klucz.lower(): wartosc
-    for klucz, wartosc in etykiety.items()
-})
 
